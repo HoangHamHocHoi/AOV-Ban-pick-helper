@@ -1,0 +1,1067 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Liên Quân – Pick Helper</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c14;
+    --surface: #12161f;
+    --surface2: #1a2030;
+    --border: #252d40;
+    --accent: #e8a020;
+    --accent2: #3a8fff;
+    --danger: #e04040;
+    --success: #30c070;
+    --text: #d8dde8;
+    --muted: #6a7490;
+    --radius: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 60% 40% at 80% 10%, rgba(58,143,255,0.07) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 30% at 10% 80%, rgba(232,160,32,0.06) 0%, transparent 60%);
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(18,22,31,0.9);
+    backdrop-filter: blur(8px);
+    position: sticky; top: 0; z-index: 100;
+  }
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; font-weight: 700; color: #0a0c14;
+    font-family: 'Rajdhani', sans-serif;
+    flex-shrink: 0;
+  }
+  header h1 {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 22px; font-weight: 700;
+    letter-spacing: 2px; color: #fff;
+  }
+  header h1 span { color: var(--accent); }
+  .header-sub { font-size: 11px; color: var(--muted); letter-spacing: 1px; margin-top: 1px; }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex; gap: 0;
+    padding: 0 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .tab-btn {
+    padding: 14px 22px;
+    background: none; border: none;
+    color: var(--muted); font-size: 13px;
+    font-family: 'Noto Sans JP', sans-serif;
+    cursor: pointer; letter-spacing: 0.5px;
+    border-bottom: 2px solid transparent;
+    transition: all .2s; white-space: nowrap;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ── Main Layout ── */
+  .main { padding: 24px 28px; max-width: 1100px; margin: 0 auto; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Section title ── */
+  .section-title {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px; font-weight: 700;
+    letter-spacing: 1.5px; color: #fff;
+    margin-bottom: 6px;
+  }
+  .section-desc { font-size: 12px; color: var(--muted); margin-bottom: 20px; }
+
+  /* ── Search box ── */
+  .search-area { margin-bottom: 20px; }
+  .search-label { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+
+  .hero-search {
+    display: flex; flex-wrap: wrap; gap: 10px;
+    align-items: flex-start;
+  }
+  .chip-list {
+    display: flex; flex-wrap: wrap; gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 8px 12px;
+    min-height: 46px;
+    flex: 1;
+    cursor: text;
+    align-items: center;
+  }
+  .chip {
+    display: flex; align-items: center; gap: 5px;
+    background: var(--accent); color: #0a0c14;
+    border-radius: 4px; padding: 3px 9px;
+    font-size: 12px; font-weight: 700;
+  }
+  .chip button {
+    background: none; border: none; cursor: pointer;
+    color: #0a0c14; font-size: 14px; line-height: 1;
+    padding: 0; opacity: .7;
+  }
+  .chip button:hover { opacity: 1; }
+
+  .search-dropdown-wrap { position: relative; flex: 1; min-width: 180px; }
+  .search-input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-size: 13px;
+    padding: 10px 14px;
+    outline: none;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+  .search-input:focus { border-color: var(--accent2); }
+  .dropdown {
+    position: absolute; top: calc(100% + 4px); left: 0; right: 0;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    max-height: 220px; overflow-y: auto;
+    z-index: 50;
+    display: none;
+  }
+  .dropdown.open { display: block; }
+  .dd-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 14px; cursor: pointer;
+    font-size: 13px; transition: background .15s;
+  }
+  .dd-item:hover { background: var(--border); }
+  .dd-role { font-size: 10px; color: var(--muted); }
+
+  /* ── Filter pills ── */
+  .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+  .filter-pill {
+    padding: 4px 12px; border-radius: 20px;
+    border: 1px solid var(--border); background: none;
+    color: var(--muted); font-size: 11px; cursor: pointer;
+    transition: all .15s; font-family: inherit;
+  }
+  .filter-pill:hover, .filter-pill.active {
+    background: var(--accent2); border-color: var(--accent2);
+    color: #fff;
+  }
+  .filter-pill.all.active { background: var(--accent); border-color: var(--accent); color: #0a0c14; }
+
+  /* ── Counter button ── */
+  .btn-primary {
+    padding: 10px 22px;
+    background: var(--accent); color: #0a0c14;
+    border: none; border-radius: var(--radius);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px; font-weight: 700; letter-spacing: 1px;
+    cursor: pointer; white-space: nowrap;
+    transition: opacity .15s;
+  }
+  .btn-primary:hover { opacity: .85; }
+  .btn-secondary {
+    padding: 10px 18px;
+    background: none; color: var(--muted);
+    border: 1px solid var(--border); border-radius: var(--radius);
+    font-size: 13px; cursor: pointer;
+    transition: all .15s; font-family: inherit;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--text); }
+
+  /* ── Result grid ── */
+  .result-area { margin-top: 24px; }
+  .result-label {
+    font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    margin-bottom: 12px;
+  }
+  .hero-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 12px;
+  }
+  .hero-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+    position: relative;
+    transition: border-color .2s, transform .15s;
+    cursor: default;
+  }
+  .hero-card:hover { border-color: var(--accent2); transform: translateY(-2px); }
+  .hero-card.top { border-color: var(--accent); }
+  .hero-card .card-name {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 16px; font-weight: 700; color: #fff;
+    margin-bottom: 4px;
+  }
+  .hero-card .card-role { font-size: 10px; color: var(--muted); margin-bottom: 8px; }
+  .card-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-size: 10px; padding: 2px 7px; border-radius: 3px;
+    border: 1px solid;
+  }
+  .tag.strength { color: #6fe08a; border-color: #2a5a3a; background: #1a3a2a; }
+  .tag.weakness { color: #e07070; border-color: #5a2a2a; background: #3a1a1a; }
+  .hero-card .card-img {
+    width: 100%; height: 90px;
+    object-fit: cover; object-position: top center;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    display: block;
+  }
+  .hero-card .card-img-placeholder {
+    width: 100%; height: 90px;
+    border-radius: 6px;
+    margin-bottom: 8px;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 28px; opacity: .4;
+  }
+  .score-badge {
+    position: absolute; top: 10px; right: 10px;
+    background: var(--accent); color: #0a0c14;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; font-weight: 700;
+    padding: 2px 7px; border-radius: 4px;
+  }
+  .empty-state {
+    text-align: center; padding: 48px 0;
+    color: var(--muted); font-size: 13px;
+  }
+  .empty-state .big { font-size: 36px; margin-bottom: 12px; }
+
+  /* ── Lane badges ── */
+  .lane-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+  .lane-badge {
+    font-size: 9px; padding: 1px 6px; border-radius: 3px;
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted);
+  }
+
+  /* ── Lineup panel ── */
+  .lineup-slots {
+    display: grid; grid-template-columns: repeat(5, 1fr);
+    gap: 10px; margin-bottom: 24px;
+  }
+  .lineup-slot {
+    background: var(--surface2);
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 12px 8px;
+    text-align: center; min-height: 90px;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 6px; cursor: pointer;
+    transition: border-color .2s;
+    position: relative;
+  }
+  .lineup-slot.filled {
+    border-style: solid; border-color: var(--accent2);
+    background: rgba(58,143,255,0.07);
+  }
+  .lineup-slot .slot-label {
+    font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
+  }
+  .lineup-slot .slot-name {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 15px; font-weight: 700; color: #fff;
+  }
+  .lineup-slot .slot-role { font-size: 10px; color: var(--accent2); }
+  .lineup-slot .remove-slot {
+    position: absolute; top: 5px; right: 7px;
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 14px; display: none;
+  }
+  .lineup-slot.filled .remove-slot { display: block; }
+  .lineup-slot .empty-icon { font-size: 22px; opacity: .3; }
+
+  .lineup-analysis {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 20px;
+  }
+  .analysis-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-top: 12px; }
+  .analysis-item { }
+  .analysis-item .ai-label { font-size: 10px; color: var(--muted); margin-bottom: 6px; }
+  .analysis-item .ai-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ai-tag-good { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: #1a3a2a; color: #6fe08a; border: 1px solid #2a5a3a; }
+  .ai-tag-miss { font-size: 11px; padding: 2px 8px; border-radius: 3px; background: #3a2a1a; color: #e0b060; border: 1px solid #5a4a2a; }
+
+  /* ── Manage panel ── */
+  .manage-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 700px) { .manage-layout { grid-template-columns: 1fr; } .lineup-slots { grid-template-columns: repeat(3,1fr); } .analysis-grid { grid-template-columns: 1fr; } }
+
+  .card-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+  }
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 11px; color: var(--muted); margin-bottom: 6px; display: block; }
+  .form-input, .form-select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    font-size: 13px;
+    padding: 9px 12px;
+    outline: none;
+    font-family: inherit;
+    transition: border-color .2s;
+  }
+  .form-input:focus, .form-select:focus { border-color: var(--accent2); }
+  .form-select option { background: var(--surface2); }
+  .tag-input-wrap {
+    display: flex; gap: 6px;
+  }
+  .tag-input-wrap .form-input { flex: 1; }
+  .tag-preview { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+  .tag-chip {
+    display: flex; align-items: center; gap: 4px;
+    padding: 2px 8px; border-radius: 3px;
+    font-size: 11px; cursor: pointer;
+  }
+  .tag-chip.s { background: #1a3a2a; color: #6fe08a; border: 1px solid #2a5a3a; }
+  .tag-chip.w { background: #3a1a1a; color: #e07070; border: 1px solid #5a2a2a; }
+  .tag-chip span { font-size: 13px; opacity: .6; }
+
+  .hero-list { max-height: 400px; overflow-y: auto; }
+  .hero-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0; border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .hero-row:last-child { border-bottom: none; }
+  .hero-row-info .rn { font-weight: 700; color: #fff; }
+  .hero-row-info .rs { font-size: 10px; color: var(--muted); }
+  .hero-row-actions { display: flex; gap: 6px; }
+  .btn-icon {
+    background: none; border: 1px solid var(--border);
+    border-radius: 5px; color: var(--muted);
+    width: 28px; height: 28px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; transition: all .15s;
+  }
+  .btn-icon:hover { color: var(--text); border-color: var(--text); }
+  .btn-icon.del:hover { color: var(--danger); border-color: var(--danger); }
+
+  /* ── Notification ── */
+  .notif {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--surface2); border: 1px solid var(--accent);
+    color: var(--text); padding: 10px 18px; border-radius: 8px;
+    font-size: 13px; z-index: 999;
+    transform: translateY(80px); opacity: 0;
+    transition: all .3s;
+  }
+  .notif.show { transform: none; opacity: 1; }
+
+  /* ── Divider ── */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+
+  /* ── Checkbox group ── */
+  .checkbox-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .lane-check {
+    display: flex; align-items: center; gap: 4px;
+    font-size: 12px; cursor: pointer;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 4px; padding: 4px 10px;
+    transition: all .15s;
+  }
+  .lane-check input { display: none; }
+  .lane-check.checked { background: rgba(58,143,255,.12); border-color: var(--accent2); color: var(--accent2); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo-icon">LQ</div>
+  <div>
+    <h1>ARENA OF VALOR <span>PICK HELPER</span></h1>
+    <div class="header-sub">BAN-PICK HELPER & CHOOSE A GOOD LINEUP</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('counter')">⚔️ Enemy's hero counter</button>
+  <button class="tab-btn" onclick="switchTab('lineup')">🛡️ Best lineup</button>
+  <button class="tab-btn" onclick="switchTab('manage')">⚙️ Hero manager</button>
+</div>
+
+<div class="main">
+
+  <!-- ═══ TAB 1: COUNTER ═══ -->
+  <div class="tab-panel active" id="tab-counter">
+    <div class="section-title">HERO COUNTER</div>
+    <div class="section-desc">Choose enemy's hero → System will suggest which hero should be chosen</div>
+
+    <div class="search-area">
+      <div class="search-label">Enemy's hero (chọn nhiều):</div>
+      <div class="hero-search">
+        <div class="chip-list" id="enemy-chips" onclick="focusSearch('enemy-search')"></div>
+        <div class="search-dropdown-wrap">
+          <input class="search-input" id="enemy-search" placeholder="🔍 Tìm tướng địch..." autocomplete="off"
+            oninput="showDropdown('enemy', this.value)" onfocus="showDropdown('enemy', this.value)"
+            onblur="setTimeout(()=>closeDropdown('enemy'),200)">
+          <div class="dropdown" id="enemy-dd"></div>
+        </div>
+        <button class="btn-primary" onclick="runCounter()">Tìm khắc chế</button>
+        <button class="btn-secondary" onclick="clearEnemies()">Xóa</button>
+      </div>
+    </div>
+
+    <div class="filter-row" id="counter-filters">
+      <button class="filter-pill all active" onclick="setFilter('counter','all',this)">Tất cả</button>
+    </div>
+
+    <div class="result-area" id="counter-result">
+      <div class="empty-state"><div class="big">⚔️</div>Chọn tướng địch để xem gợi ý khắc chế</div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB 2: LINEUP ═══ -->
+  <div class="tab-panel" id="tab-lineup">
+    <div class="section-title">PHỐI HỢP LINEUP</div>
+    <div class="section-desc">Chọn tướng đã có trong đội → hệ thống gợi ý tướng bổ sung phù hợp</div>
+
+    <div class="lineup-slots" id="lineup-slots">
+      <div class="lineup-slot" id="slot-0" onclick="openSlotPick(0)">
+        <div class="slot-label">Tướng 1</div>
+        <div class="empty-icon">＋</div>
+      </div>
+      <div class="lineup-slot" id="slot-1" onclick="openSlotPick(1)">
+        <div class="slot-label">Tướng 2</div>
+        <div class="empty-icon">＋</div>
+      </div>
+      <div class="lineup-slot" id="slot-2" onclick="openSlotPick(2)">
+        <div class="slot-label">Tướng 3</div>
+        <div class="empty-icon">＋</div>
+      </div>
+      <div class="lineup-slot" id="slot-3" onclick="openSlotPick(3)">
+        <div class="slot-label">Tướng 4</div>
+        <div class="empty-icon">＋</div>
+      </div>
+      <div class="lineup-slot" id="slot-4" onclick="openSlotPick(4)">
+        <div class="slot-label">Tướng 5</div>
+        <div class="empty-icon">＋</div>
+      </div>
+    </div>
+
+    <!-- slot picker modal-style dropdown -->
+    <div id="slot-picker" style="display:none; margin-bottom:16px;">
+      <div class="card-box">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+          <input class="form-input" id="slot-search" placeholder="🔍 Tìm tướng..." style="flex:1"
+            oninput="filterSlotList(this.value)">
+          <button class="btn-secondary" onclick="closeSlotPicker()">Đóng</button>
+        </div>
+        <div class="hero-grid" id="slot-hero-list" style="max-height:240px;overflow-y:auto;"></div>
+      </div>
+    </div>
+
+    <div class="lineup-analysis" id="lineup-analysis">
+      <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;color:#fff;margin-bottom:2px;">PHÂN TÍCH LINEUP</div>
+      <div style="font-size:11px;color:var(--muted);">Thêm tướng vào lineup để xem phân tích</div>
+    </div>
+
+    <div class="filter-row" id="lineup-filters">
+      <button class="filter-pill all active" onclick="setFilter('lineup','all',this)">Tất cả</button>
+    </div>
+    <div class="result-area" id="lineup-result">
+      <div class="empty-state"><div class="big">🛡️</div>Thêm tướng vào lineup để xem gợi ý</div>
+    </div>
+  </div>
+
+  <!-- ═══ TAB 3: MANAGE ═══ -->
+  <div class="tab-panel" id="tab-manage">
+    <div class="section-title">QUẢN LÝ TƯỚNG</div>
+    <div class="section-desc">Thêm, sửa, xóa thông tin tướng trong database</div>
+
+    <div class="manage-layout">
+      <!-- Form -->
+      <div class="card-box">
+        <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;color:#fff;margin-bottom:14px;" id="form-title">THÊM TƯỚNG MỚI</div>
+
+        <div class="form-group">
+          <label class="form-label">Tên tướng *</label>
+          <input class="form-input" id="f-name" placeholder="VD: Thane, Florentino...">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vai trò *</label>
+          <select class="form-select" id="f-role">
+            <option value="">-- Chọn vai trò --</option>
+            <option>Tank</option><option>Fighter</option><option>Assassin</option>
+            <option>Mage</option><option>Marksman</option><option>Support</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Vị trí lane</label>
+          <div class="checkbox-group" id="f-lanes">
+            <label class="lane-check" onclick="toggleLane(this)"><input type="checkbox" value="Baron">Baron</label>
+            <label class="lane-check" onclick="toggleLane(this)"><input type="checkbox" value="Mid">Mid</label>
+            <label class="lane-check" onclick="toggleLane(this)"><input type="checkbox" value="Dragon">Dragon</label>
+            <label class="lane-check" onclick="toggleLane(this)"><input type="checkbox" value="Jungle">Jungle</label>
+            <label class="lane-check" onclick="toggleLane(this)"><input type="checkbox" value="Roam">Roam</label>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Điểm mạnh (nhấn Enter hoặc nút + để thêm)</label>
+          <div class="tag-input-wrap">
+            <input class="form-input" id="f-str-input" placeholder="VD: Burst damage, CC mạnh...">
+            <button class="btn-icon" onclick="addTag('str')" title="Thêm">＋</button>
+          </div>
+          <div class="tag-preview" id="str-tags"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Điểm yếu (nhấn Enter hoặc nút + để thêm)</label>
+          <div class="tag-input-wrap">
+            <input class="form-input" id="f-weak-input" placeholder="VD: Cần farm lâu, dễ bị gank...">
+            <button class="btn-icon" onclick="addTag('weak')" title="Thêm">＋</button>
+          </div>
+          <div class="tag-preview" id="weak-tags"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Khắc chế các tướng (tên, phân cách bởi dấu phẩy)</label>
+          <input class="form-input" id="f-counters" placeholder="VD: Florentino, Hayabusa...">
+        </div>
+
+        <div style="display:flex;gap:8px;">
+          <button class="btn-primary" onclick="saveHero()">💾 Lưu tướng</button>
+          <button class="btn-secondary" onclick="resetForm()">Hủy</button>
+        </div>
+        <input type="hidden" id="f-edit-id">
+      </div>
+
+      <!-- List -->
+      <div class="card-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+          <div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;color:#fff;">DANH SÁCH TƯỚNG</div>
+          <span id="hero-count" style="font-size:11px;color:var(--muted)"></span>
+        </div>
+        <input class="form-input" placeholder="🔍 Lọc..." oninput="filterManageList(this.value)" style="margin-bottom:12px;">
+        <div class="hero-list" id="manage-hero-list"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- end .main -->
+
+<div class="notif" id="notif"></div>
+
+<script>
+// ════════════════════════════════
+//  DATA
+// ════════════════════════════════
+const STORAGE_KEY = 'lq_heroes_v2';
+
+const DEFAULT_HEROES = [
+  { id:'h1', name:'Thane', role:'Tank', lanes:['Baron','Support'], strengths:['Núp bụi','CC mạnh','Máu trâu'], weaknesses:['Sát thương thấp','Chậm'], counters:['Hayate','Florentino','Lauriel', 'Kriknak', 'Yorn'], img:'thane.png' },
+  { id:'h2', name:'Florentino', role:'Fighter', lanes:['Baron'], strengths:['Lướt giỏi','1v1 mạnh'], weaknesses:['Yếu khi mất ulti','Chậm'], counters:['Nakroth','Hayate','Lauriel'], img:'florentino.jpg' },
+  { id:'h3', name:'Hayate', role:'AD', lanes:['Dragon'], strengths:['Sát thương chuẩn','Đẩy lẻ','Cơ động'], weaknesses:['Cần farm','Yếu teamfight'], counters:['Kriknak','Violet','Yorn'], img:'hayate.jpg' },
+  { id:'h4', name:'Lauriel', role:'AD', lanes:['Dragon'], strengths:['AOE lớn','Poke tốt','Gây sát thương liên tục'], weaknesses:['Cần đứng gần','Không có escape'], counters:['Hayabusa','Zata'], img:'lauriel.jpg' },
+  { id:'h5', name:'Violet', role:'Marksman', lanes:['Dragon'], strengths:['Tầm xa','Blink','Sát thương cao'], weaknesses:['Mỏng','Cần bảo vệ'], counters:['Hayabusa','Wukong'], img:'violet.jpg' },
+  { id:'h6', name:'Kriknak', role:'Support', lanes:['Roam'], strengths:['Heal','Shield','Buff đồng đội'], weaknesses:['Không có CC','Sát thương thấp'], counters:['Sinestrea','Wukong'], img:'kriken.png' },
+  { id:'h7', name:'Nakroth', role:'Assassin', lanes:['Jungle','Mid'], strengths:['Tốc độ cao','Burst đột ngột','Kháng CC'], weaknesses:['Mỏng','Khó chơi'], counters:['Thane','Xeniel'], img:'Nakroth.jpg' },
+  { id:'h8', name:'Xeniel', role:'Tank', lanes:['Roam','Baron'], strengths:['Máu trâu cực','Hồi máu','Bảo vệ đồng đội'], weaknesses:['Chậm','Không có burst'], counters:['Valhein','Yorn'], img:'Xeniel.jpg' },
+  { id:'h9', name:'Yorn', role:'Marksman', lanes:['Dragon'], strengths:['Tầm đánh xa nhất','AOE passive'], weaknesses:['Không có escape','Mỏng'], counters:['Nakroth','Hayabusa'], img:'Yorn.jpg' },
+  { id:'h10', name:'Alice', role:'Mage', lanes:['Mid','Roam'], strengths:['Sustain','CC','Đa năng'], weaknesses:['Sát thương thấp muộn game','Mana'], counters:['Florentino','Zata'], img:'Alice.png' },
+  { id:'h11', name:'Wukong', role:'Fighter', lanes:['Jungle','Baron'], strengths:['Phân thân','CC diện rộng','Teamfight mạnh'], weaknesses:['Dễ bị counter item','Cần level'], counters:['Quillen','Nakroth'], img:'Wukong.jpg' },
+  { id:'h12', name:'Sinestrea', role:'Assassin', lanes:['Jungle'], strengths:['Burst cực cao','Sustain','1v1'], weaknesses:['Cần farm','Yếu early'], counters:['Thane','Xeniel'], img:'Sinestrea.jpg' },
+  { id:'h13', name:'Quillen', role:'Assassin', lanes:['Jungle','Mid'], strengths:['Invisibility','Burst từ xa','Cơ động'], weaknesses:['Mỏng','Cần position đúng'], counters:['Thane','Wukong'], img:'Quillen.jpg' },
+  { id:'h14', name:'Valhein', role:'Marksman', lanes:['Dragon'], strengths:['Slow','Kite tốt','Poke'], weaknesses:['Sát thương thấp hơn carry khác','Mỏng'], counters:['Hayabusa','Florentino'], img:'valhein.jpg' },
+  { id:'h15', name:'Zata', role:'Mage', lanes:['Mid'], strengths:['Burst cực cao','AOE','Xuyên giáp'], weaknesses:['Không có escape','Cần đứng yên cast'], counters:['Nakroth','Hayabusa'], img:'Zata.jpg' },
+];
+
+function loadHeroes() {
+  try {
+    const d = localStorage.getItem(STORAGE_KEY);
+    return d ? JSON.parse(d) : JSON.parse(JSON.stringify(DEFAULT_HEROES));
+  } catch { return JSON.parse(JSON.stringify(DEFAULT_HEROES)); }
+}
+function saveHeroes(h) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(h));
+}
+
+let heroes = loadHeroes();
+
+// ════════════════════════════════
+//  STATE
+// ════════════════════════════════
+let enemySelected = [];
+let lineupSlots = [null,null,null,null,null];
+let activeSlot = -1;
+let counterFilterRole = 'all';
+let lineupFilterRole = 'all';
+let editingHero = null;
+let strTags = [], weakTags = [];
+
+// ════════════════════════════════
+//  TABS
+// ════════════════════════════════
+function switchTab(id) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  event.target.classList.add('active');
+  if (id==='manage') renderManageList();
+  if (id==='counter') buildFilterPills('counter');
+  if (id==='lineup') buildFilterPills('lineup');
+}
+
+// ════════════════════════════════
+//  NOTIFICATIONS
+// ════════════════════════════════
+function notify(msg) {
+  const n = document.getElementById('notif');
+  n.textContent = msg; n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'), 2200);
+}
+
+// ════════════════════════════════
+//  DROPDOWN SEARCH (counter tab)
+// ════════════════════════════════
+function showDropdown(type, val) {
+  const dd = document.getElementById(type+'-dd');
+  const filtered = heroes.filter(h =>
+    h.name.toLowerCase().includes(val.toLowerCase()) &&
+    !enemySelected.includes(h.id)
+  );
+  if (!filtered.length) { dd.innerHTML='<div class="dd-item" style="color:var(--muted)">Không tìm thấy</div>'; }
+  else {
+  dd.innerHTML = filtered.map(h =>
+      `<div class="dd-item" onclick="addEnemy('${h.id}')">
+        ${h.img ? `<img src="${h.img}" style="width:32px;height:32px;object-fit:cover;object-position:top;border-radius:50%;flex-shrink:0" onerror="this.style.display='none'">` : ''}
+        <div>
+          <div>${h.name}</div>
+          <div class="dd-role">${h.role} · ${(h.lanes||[]).join(', ')}</div>
+        </div>
+      </div>`
+    ).join('');
+  }
+  dd.classList.add('open');
+}
+function closeDropdown(type) {
+  document.getElementById(type+'-dd').classList.remove('open');
+}
+function focusSearch(id) { document.getElementById(id).focus(); }
+
+function addEnemy(id) {
+  if (!enemySelected.includes(id)) {
+    enemySelected.push(id);
+    renderEnemyChips();
+  }
+  document.getElementById('enemy-search').value = '';
+  closeDropdown('enemy');
+}
+function removeEnemy(id) {
+  enemySelected = enemySelected.filter(e => e !== id);
+  renderEnemyChips();
+}
+function clearEnemies() {
+  enemySelected = [];
+  renderEnemyChips();
+  document.getElementById('counter-result').innerHTML = '<div class="empty-state"><div class="big">⚔️</div>Chọn tướng địch để xem gợi ý khắc chế</div>';
+}
+function renderEnemyChips() {
+  const el = document.getElementById('enemy-chips');
+  el.innerHTML = enemySelected.map(id => {
+    const h = heroes.find(x=>x.id===id);
+    return h ? `<span class="chip">${h.name}<button onclick="removeEnemy('${id}')">×</button></span>` : '';
+  }).join('');
+}
+
+// ════════════════════════════════
+//  COUNTER LOGIC
+// ════════════════════════════════
+function runCounter() {
+  if (!enemySelected.length) { notify('Chọn ít nhất 1 tướng địch!'); return; }
+  const enemies = enemySelected.map(id => heroes.find(h=>h.id===id)).filter(Boolean);
+  const enemyWeaknesses = enemies.flatMap(e => e.weaknesses || []);
+  const enemyIds = new Set(enemySelected);
+
+  const scored = heroes
+    .filter(h => !enemyIds.has(h.id))
+    .map(h => {
+      let score = 0;
+      // direct counter
+      enemies.forEach(e => {
+        if ((e.counters||[]).map(n=>n.toLowerCase()).some(n => h.name.toLowerCase().includes(n) || n.includes(h.name.toLowerCase()))) score += 30;
+        if ((h.counters||[]).map(n=>n.toLowerCase()).some(n => e.name.toLowerCase().includes(n) || n.includes(e.name.toLowerCase()))) score += 20;
+      });
+      // strengths match enemy weaknesses
+      (h.strengths||[]).forEach(s => {
+        if (enemyWeaknesses.some(w => w.toLowerCase().includes(s.toLowerCase().slice(0,5)) || s.toLowerCase().includes(w.toLowerCase().slice(0,5)))) score += 10;
+      });
+      return { ...h, score };
+    })
+    .filter(h => h.score > 0 || heroes.length < 8)
+    .sort((a,b) => b.score - a.score);
+
+  buildFilterPills('counter');
+  renderCounterResult(scored);
+}
+
+function renderCounterResult(list) {
+  const role = counterFilterRole;
+  const filtered = role==='all' ? list : list.filter(h=>h.role===role);
+  const el = document.getElementById('counter-result');
+  if (!filtered.length) {
+    el.innerHTML = '<div class="empty-state"><div class="big">🤔</div>Không có gợi ý phù hợp</div>';
+    return;
+  }
+  el.innerHTML = `<div class="result-label">GỢI Ý TƯỚNG KHẮC CHẾ (${filtered.length} tướng)</div>
+    <div class="hero-grid">${filtered.map((h,i) => heroCard(h, i<3)).join('')}</div>`;
+}
+
+// store last counter result for filtering
+let lastCounterResult = [];
+function runCounterAndStore() {
+  if (!enemySelected.length) return;
+  const enemies = enemySelected.map(id=>heroes.find(h=>h.id===id)).filter(Boolean);
+  const enemyWeaknesses = enemies.flatMap(e=>e.weaknesses||[]);
+  const enemyIds = new Set(enemySelected);
+  lastCounterResult = heroes.filter(h=>!enemyIds.has(h.id)).map(h=>{
+    let score=0;
+    enemies.forEach(e=>{
+      if((e.counters||[]).map(n=>n.toLowerCase()).some(n=>h.name.toLowerCase().includes(n)||n.includes(h.name.toLowerCase()))) score+=30;
+      if((h.counters||[]).map(n=>n.toLowerCase()).some(n=>e.name.toLowerCase().includes(n)||n.includes(e.name.toLowerCase()))) score+=20;
+    });
+    (h.strengths||[]).forEach(s=>{
+      if(enemyWeaknesses.some(w=>w.toLowerCase().includes(s.toLowerCase().slice(0,5))||s.toLowerCase().includes(w.toLowerCase().slice(0,5)))) score+=10;
+    });
+    return {...h,score};
+  }).sort((a,b)=>b.score-a.score);
+}
+
+// ════════════════════════════════
+//  HERO CARD
+// ════════════════════════════════
+function heroCard(h, top=false) {
+  const lanes = (h.lanes||[]).map(l=>`<span class="lane-badge">${l}</span>`).join('');
+  const strTags = (h.strengths||[]).slice(0,3).map(s=>`<span class="tag strength">${s}</span>`).join('');
+  const wkTags = (h.weaknesses||[]).slice(0,2).map(w=>`<span class="tag weakness">${w}</span>`).join('');
+  const score = h.score !== undefined && h.score > 0 ? `<div class="score-badge">${h.score}</div>` : '';
+  const imgHtml = h.img
+    ? `<img class="card-img" src="${h.img}" alt="${h.name}" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">`
+    : '';
+  const placeholderHtml = `<div class="card-img-placeholder" ${h.img?'style="display:none"':''}">⚔️</div>`;
+  return `<div class="hero-card ${top?'top':''}">
+    ${score}
+    ${imgHtml}${placeholderHtml}
+    <div class="card-name">${h.name}</div>
+    <div class="card-role">${h.role}</div>
+    <div class="lane-badges">${lanes}</div>
+    <div class="card-tags">${strTags}${wkTags}</div>
+  </div>`;
+}
+
+// ════════════════════════════════
+//  FILTER PILLS
+// ════════════════════════════════
+function buildFilterPills(tab) {
+  const roles = [...new Set(heroes.map(h=>h.role))].sort();
+  const container = document.getElementById(tab+'-filters');
+  container.innerHTML = `<button class="filter-pill all active" onclick="setFilter('${tab}','all',this)">Tất cả</button>`
+    + roles.map(r=>`<button class="filter-pill" onclick="setFilter('${tab}','${r}',this)">${r}</button>`).join('');
+}
+function setFilter(tab, role, el) {
+  document.querySelectorAll(`#${tab}-filters .filter-pill`).forEach(p=>p.classList.remove('active'));
+  el.classList.add('active');
+  if (tab==='counter') { counterFilterRole=role; renderCounterResult(lastCounterResult.length?lastCounterResult:heroes); }
+  if (tab==='lineup') { lineupFilterRole=role; runLineupSuggest(); }
+}
+
+// ════════════════════════════════
+//  LINEUP TAB
+// ════════════════════════════════
+function openSlotPick(idx) {
+  activeSlot = idx;
+  const picker = document.getElementById('slot-picker');
+  picker.style.display = 'block';
+  document.getElementById('slot-search').value = '';
+  renderSlotHeroList('');
+  document.getElementById('slot-search').focus();
+}
+function closeSlotPicker() {
+  document.getElementById('slot-picker').style.display = 'none';
+  activeSlot = -1;
+}
+function filterSlotList(val) { renderSlotHeroList(val); }
+function renderSlotHeroList(query) {
+  const usedIds = lineupSlots.filter(Boolean).map(h=>h.id);
+  const list = heroes.filter(h =>
+    h.name.toLowerCase().includes(query.toLowerCase()) &&
+    !usedIds.includes(h.id)
+  );
+  const el = document.getElementById('slot-hero-list');
+  el.innerHTML = list.map(h =>
+    `<div class="hero-card" style="cursor:pointer" onclick="pickHeroForSlot('${h.id}')">
+      ${h.img ? `<img class="card-img" src="${h.img}" alt="${h.name}" onerror="this.style.display='none'">` : ''}
+      <div class="card-name">${h.name}</div>
+      <div class="card-role">${h.role}</div>
+      <div class="lane-badges">${(h.lanes||[]).map(l=>`<span class="lane-badge">${l}</span>`).join('')}</div>
+    </div>`
+  ).join('') || '<div style="color:var(--muted);font-size:12px;padding:12px">Không tìm thấy</div>';
+}
+function pickHeroForSlot(id) {
+  if (activeSlot < 0) return;
+  lineupSlots[activeSlot] = heroes.find(h=>h.id===id);
+  closeSlotPicker();
+  renderLineupSlots();
+  runLineupSuggest();
+}
+function removeFromSlot(idx) {
+  lineupSlots[idx] = null;
+  renderLineupSlots();
+  runLineupSuggest();
+}
+function renderLineupSlots() {
+  lineupSlots.forEach((h,i) => {
+    const el = document.getElementById('slot-'+i);
+    if (h) {
+      el.classList.add('filled');
+      el.innerHTML = `<button class="remove-slot" onclick="event.stopPropagation();removeFromSlot(${i})">×</button>
+        <div class="slot-label">Tướng ${i+1}</div>
+        ${h.img ? `<img src="${h.img}" style="width:52px;height:52px;object-fit:cover;object-position:top;border-radius:50%;border:2px solid var(--accent2)" onerror="this.style.display='none'">` : ''}
+        <div class="slot-name">${h.name}</div>
+        <div class="slot-role">${h.role}</div>`;
+    } else {
+      el.classList.remove('filled');
+      el.innerHTML = `<div class="slot-label">Tướng ${i+1}</div><div class="empty-icon">＋</div>`;
+    }
+  });
+}
+
+function runLineupSuggest() {
+  const picked = lineupSlots.filter(Boolean);
+  const el = document.getElementById('lineup-analysis');
+
+  if (!picked.length) {
+    el.innerHTML = `<div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;color:#fff;margin-bottom:2px;">PHÂN TÍCH LINEUP</div>
+      <div style="font-size:11px;color:var(--muted)">Thêm tướng vào lineup để xem phân tích</div>`;
+    document.getElementById('lineup-result').innerHTML = '<div class="empty-state"><div class="big">🛡️</div>Thêm tướng vào lineup để xem gợi ý</div>';
+    return;
+  }
+
+  // Analyze current lineup
+  const allStrengths = picked.flatMap(h=>h.strengths||[]);
+  const allRoles = picked.map(h=>h.role);
+  const roleCounts = {};
+  allRoles.forEach(r=>roleCounts[r]=(roleCounts[r]||0)+1);
+
+  const hasTank = allRoles.includes('Tank');
+  const hasCC = allStrengths.some(s=>s.toLowerCase().includes('cc'));
+  const hasDamage = allRoles.some(r=>['Assassin','Marksman','Mage','Fighter'].includes(r));
+  const hasSupport = allRoles.includes('Support');
+
+  const good = [];
+  const miss = [];
+  if (hasTank) good.push('Frontline ✓'); else miss.push('Thiếu Tank');
+  if (hasCC) good.push('CC ✓'); else miss.push('Thiếu CC');
+  if (hasDamage) good.push('Sát thương ✓');
+  if (hasSupport) good.push('Support ✓'); else miss.push('Thiếu Support/Heal');
+  if (picked.length >= 2) good.push(`${picked.length} tướng đã chọn`);
+
+  el.innerHTML = `<div style="font-family:'Rajdhani',sans-serif;font-weight:700;font-size:15px;color:#fff;margin-bottom:10px;">PHÂN TÍCH LINEUP</div>
+    <div class="analysis-grid">
+      <div class="analysis-item">
+        <div class="ai-label">✅ ĐIỂM MẠNH LINEUP</div>
+        <div class="ai-tags">${good.map(g=>`<span class="ai-tag-good">${g}</span>`).join('') || '<span style="color:var(--muted);font-size:11px">—</span>'}</div>
+      </div>
+      <div class="analysis-item">
+        <div class="ai-label">⚠️ CẦN BỔ SUNG</div>
+        <div class="ai-tags">${miss.map(m=>`<span class="ai-tag-miss">${m}</span>`).join('') || '<span class="ai-tag-good">Lineup đủ vai!</span>'}</div>
+      </div>
+      <div class="analysis-item">
+        <div class="ai-label">📋 VAI TRÒ HIỆN TẠI</div>
+        <div class="ai-tags">${Object.entries(roleCounts).map(([r,c])=>`<span class="ai-tag-good">${r}${c>1?' ×'+c:''}</span>`).join('')}</div>
+      </div>
+    </div>`;
+
+  // Suggest heroes to fill gaps
+  const pickedIds = new Set(picked.map(h=>h.id));
+  const scored = heroes.filter(h=>!pickedIds.has(h.id)).map(h=>{
+    let score = 0;
+    if (!hasTank && h.role==='Tank') score += 30;
+    if (!hasSupport && h.role==='Support') score += 25;
+    if (!hasCC && (h.strengths||[]).some(s=>s.toLowerCase().includes('cc'))) score += 20;
+    if (miss.includes('Thiếu Tank') && h.role==='Tank') score += 10;
+    if (miss.includes('Thiếu Support/Heal') && h.role==='Support') score += 10;
+    // synergy: shared strengths
+    (h.strengths||[]).forEach(s => {
+      if (allStrengths.some(as => as.toLowerCase().slice(0,4) === s.toLowerCase().slice(0,4))) score += 5;
+    });
+    return {...h, score};
+  }).sort((a,b)=>b.score-a.score);
+
+  buildFilterPills('lineup');
+  const role = lineupFilterRole;
+  const filtered = role==='all' ? scored : scored.filter(h=>h.role===role);
+  const resultEl = document.getElementById('lineup-result');
+  if (!filtered.length) {
+    resultEl.innerHTML = '<div class="empty-state"><div class="big">🎉</div>Không còn gợi ý thêm</div>';
+    return;
+  }
+  resultEl.innerHTML = `<div class="result-label">GỢI Ý BỔ SUNG (${filtered.length} tướng)</div>
+    <div class="hero-grid">${filtered.map((h,i)=>heroCard(h,i<3)).join('')}</div>`;
+}
+
+// ════════════════════════════════
+//  MANAGE TAB
+// ════════════════════════════════
+function renderManageList(query='') {
+  const list = heroes.filter(h=>h.name.toLowerCase().includes(query.toLowerCase()));
+  document.getElementById('hero-count').textContent = `${heroes.length} tướng`;
+  document.getElementById('manage-hero-list').innerHTML = list.map(h=>
+    `<div class="hero-row">
+      <div class="hero-row-info">
+        <div class="rn">${h.name}</div>
+        <div class="rs">${h.role} · ${(h.lanes||[]).join(', ')}</div>
+      </div>
+      <div class="hero-row-actions">
+        <button class="btn-icon" onclick="editHero('${h.id}')" title="Sửa">✏️</button>
+        <button class="btn-icon del" onclick="deleteHero('${h.id}')" title="Xóa">🗑</button>
+      </div>
+    </div>`
+  ).join('') || '<div style="color:var(--muted);font-size:12px;padding:12px">Chưa có tướng nào</div>';
+}
+function filterManageList(q) { renderManageList(q); }
+
+function resetForm() {
+  editingHero = null;
+  document.getElementById('f-edit-id').value = '';
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-role').value = '';
+  document.getElementById('f-counters').value = '';
+  strTags=[]; weakTags=[];
+  renderTagPreviews();
+  document.querySelectorAll('.lane-check').forEach(l=>{
+    l.classList.remove('checked');
+    l.querySelector('input').checked=false;
+  });
+  document.getElementById('form-title').textContent = 'THÊM TƯỚNG MỚI';
+}
+
+function editHero(id) {
+  const h = heroes.find(x=>x.id===id);
+  if (!h) return;
+  editingHero = h;
+  document.getElementById('f-edit-id').value = id;
+  document.getElementById('f-name').value = h.name;
+  document.getElementById('f-role').value = h.role;
+  document.getElementById('f-counters').value = (h.counters||[]).join(', ');
+  strTags = [...(h.strengths||[])];
+  weakTags = [...(h.weaknesses||[])];
+  renderTagPreviews();
+  document.querySelectorAll('.lane-check').forEach(l=>{
+    const val = l.querySelector('input').value;
+    const on = (h.lanes||[]).includes(val);
+    l.classList.toggle('checked', on);
+    l.querySelector('input').checked = on;
+  });
+  document.getElementById('form-title').textContent = `SỬA: ${h.name.toUpperCase()}`;
+  document.getElementById('tab-manage').scrollIntoView({behavior:'smooth'});
+  notify(`Đang sửa tướng: ${h.name}`);
+}
+
+function deleteHero(id) {
+  const h = heroes.find(x=>x.id===id);
+  if (!h) return;
+  if (!confirm(`Xóa tướng ${h.name}?`)) return;
+  heroes = heroes.filter(x=>x.id!==id);
+  saveHeroes(heroes);
+  renderManageList();
+  notify(`Đã xóa ${h.name}`);
+}
+
+function saveHero() {
+  const name = document.getElementById('f-name').value.trim();
+  const role = document.getElementById('f-role').value;
+  if (!name || !role) { notify('Vui lòng nhập tên và vai trò!'); return; }
+
+  const lanes = [...document.querySelectorAll('.lane-check.checked')].map(l=>l.querySelector('input').value);
+  const counters = document.getElementById('f-counters').value.split(',').map(s=>s.trim()).filter(Boolean);
+  const editId = document.getElementById('f-edit-id').value;
+
+  if (editId) {
+    heroes = heroes.map(h => h.id===editId ? {...h, name, role, lanes, strengths:[...strTags], weaknesses:[...weakTags], counters} : h);
+    notify(`Đã cập nhật: ${name}`);
+  } else {
+    const id = 'h'+Date.now();
+    heroes.push({ id, name, role, lanes, strengths:[...strTags], weaknesses:[...weakTags], counters });
+    notify(`Đã thêm: ${name}`);
+  }
+  saveHeroes(heroes);
+  resetForm();
+  renderManageList();
+}
+
+// ── Tag helpers ──
+function addTag(type) {
+  const inputId = type==='str' ? 'f-str-input' : 'f-weak-input';
+  const val = document.getElementById(inputId).value.trim();
+  if (!val) return;
+  if (type==='str') strTags.push(val);
+  else weakTags.push(val);
+  document.getElementById(inputId).value='';
+  renderTagPreviews();
+}
+function removeTag(type, idx) {
+  if (type==='str') strTags.splice(idx,1);
+  else weakTags.splice(idx,1);
+  renderTagPreviews();
+}
+function renderTagPreviews() {
+  document.getElementById('str-tags').innerHTML = strTags.map((t,i)=>
+    `<span class="tag-chip s">${t}<span onclick="removeTag('str',${i})">×</span></span>`).join('');
+  document.getElementById('weak-tags').innerHTML = weakTags.map((t,i)=>
+    `<span class="tag-chip w">${t}<span onclick="removeTag('weak',${i})">×</span></span>`).join('');
+}
+
+function toggleLane(el) {
+  el.classList.toggle('checked');
+  el.querySelector('input').checked = el.classList.contains('checked');
+}
+
+// Enter to add tags
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('f-str-input').addEventListener('keydown', e=>{ if(e.key==='Enter'){e.preventDefault();addTag('str');} });
+  document.getElementById('f-weak-input').addEventListener('keydown', e=>{ if(e.key==='Enter'){e.preventDefault();addTag('weak');} });
+  buildFilterPills('counter');
+  renderManageList();
+});
+</script>
+</body>
+</html>
